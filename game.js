@@ -7,6 +7,8 @@ en:{catalog:'Catalog',title:'Mossbit Arcade',intro:'Two playable worlds, local r
 };
 Object.assign(text.ru,{"count":"3 игры","jumpDesc":"Беги с жабкой по движущимся, хрупким и пружинным платформам. Собирай светлячков.","jumpHelp":"Пробел, кнопка или касание поля — прыжок. Пружины подбрасывают автоматически.","jump":"Прыжок","platform":"ПЛАТФОРМЕР"});Object.assign(text.en,{"count":"3 games","jumpDesc":"Run and jump across moving, fragile and spring platforms. Collect fireflies.","jumpHelp":"Space, the button or a tap on the board jumps. Springs bounce automatically.","jump":"Jump","platform":"PLATFORMER"});
 Object.assign(text.ru,{jumpStats:'Очки / волны / светлячки'});Object.assign(text.en,{jumpStats:'Score / waves / fireflies'});
+Object.assign(text.ru,{count:'4 игры',survivorsDesc:'Выживи среди волн моховых существ. Собирай опыт, развивай способности и победи босса.'});Object.assign(text.en,{count:'4 games',survivorsDesc:'Survive waves of moss creatures. Collect XP, evolve abilities and defeat the boss.'});
+Object.assign(text.ru,{jumpDesc:'Поднимайся вверх: автоматические отскоки, движущиеся платформы и рывок.',jumpHelp:'A/D или стрелки — в стороны. Касайся поля или веди пальцем. Пробел — дополнительный рывок вверх.',jump:'Рывок вверх'});Object.assign(text.en,{jumpDesc:'Climb a vertical route with automatic bounces, moving platforms and a midair boost.',jumpHelp:'A/D or arrows to steer. Tap or drag on the board. Space gives an upward boost.',jump:'Upward boost'});
 const memory=new Map();
 function read(k,d){try{return localStorage.getItem(k)??memory.get(k)??d}catch{return memory.get(k)??d}}
 function save(k,v){memory.set(k,String(v));try{localStorage.setItem(k,String(v))}catch{}}
@@ -15,12 +17,13 @@ let lang=read('moss-lang','ru');if(!Object.hasOwn(text,lang))lang='ru';
 let muted=read('moss-muted','1')!=='0';
 const dayKey=()=>new Date().toISOString().slice(0,10);
 let day=dayKey(),daily=num(read('moss-daily-'+day,'0'),3);
-const bestFor=k=>num(read('moss-best-'+k,'0'));
+const bestFor=k=>num(read('moss-best-'+(k==='jump'?'jump-vertical':k),'0'));
 function dailyRefresh(){let d=dayKey();if(d!==day){day=d;daily=num(read('moss-daily-'+day,'0'),3)}}
 function dailySave(n){dailyRefresh();daily=Math.max(daily,Math.min(3,n));save('moss-daily-'+day,daily)}
-let audio=null;
-function beep(freq=440,duration=.08){if(muted)return;try{let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});let t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.type='sine';o.frequency.value=freq;v.gain.setValueAtTime(.026,t);v.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(v);v.connect(audio.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start(t);o.stop(t+duration+.01)}catch{}}
-function stopAudio(){if(audio){audio.close().catch(()=>{});audio=null}}
+let audio=null,drone=null,droneMood='',lastBeep=-10;
+function beep(freq=440,duration=.08){if(muted)return;try{let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});let t=audio.currentTime;if(duration<.07&&t-lastBeep<.045)return;lastBeep=t;let o=audio.createOscillator(),v=audio.createGain();o.type='sine';o.frequency.value=freq;v.gain.setValueAtTime(.026,t);v.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(v);v.connect(audio.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start(t);o.stop(t+duration+.01)}catch{}}
+function stopAudio(){lastBeep=-10;if(drone){try{drone.stop();drone.disconnect()}catch{}drone=null}droneMood='';if(audio){audio.close().catch(()=>{});audio=null}}
+function atmosphereSound(m){if(muted||!['magnet','fog','invert'].includes(m)){if(drone)stopAudio();return}if(droneMood===m)return;try{stopAudio();let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});let o=audio.createOscillator(),v=audio.createGain();o.type='sine';o.frequency.value={magnet:110,fog:82,invert:98}[m];v.gain.value=.008;o.connect(v);v.connect(audio.destination);o.start();drone=o;droneMood=m}catch{}}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 const circle=(g,x,y,r,c)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill()};
@@ -94,75 +97,56 @@ const Orbit=(()=>{
  return {reset,update,input,draw,tap:input,get:()=>s};
 })();
 
-const Jump=(()=>{
- let s;
- const ground=(x,w,y,type='solid',phase=0)=>({x,w,y,type,phase,crack:0,dead:false,fly:true});
- function make(){return [ground(-120,500,390),ground(445,165,355,'moving',1),ground(675,155,380,'fragile',2),ground(902,155,340,'spring',3)]}
- function reset(){s={camera:0,y:390,vy:0,on:null,coyote:.1,buffer:0,wave:1,score:0,hits:0,platforms:make(),seed:173,fx:[],end:'',distance:0,face:0};}
- function rnd(){s.seed=(s.seed*1664525+1013904223)>>>0;return s.seed/4294967296}
- function height(p,t){return p.y+(p.type==='moving'?Math.sin(t*2+p.phase)*13:0)}
- function left(p,t){return p.x+(p.type==='moving'?Math.sin(t*1.5+p.phase)*16:0)}
- function extend(){while(s.platforms.at(-1).x+s.platforms.at(-1).w<s.camera+W+220){
- let p=s.platforms.at(-1),x=p.x+p.w+45+rnd()*Math.min(45,24+s.wave*4),y=clamp(p.y+(rnd()-.5)*76,295,410),r=rnd(),type=r<.22?'moving':r<.43?'fragile':r<.6?'spring':'solid';
- s.platforms.push(ground(x,140+rnd()*50,y,type,rnd()*TAU));
- }s.platforms=s.platforms.filter(p=>p.x+p.w>s.camera-100)}
- function input(){if(s.end)return;s.buffer=.13}
- function update(dt){if(s.end)return;let t=s.distance/220;
- let speed=190+(s.wave-1)*15;s.camera+=speed*dt;s.distance=s.camera;s.wave=Math.min(5,1+Math.floor(s.camera/800));
- s.buffer=Math.max(0,s.buffer-dt);s.coyote=Math.max(0,s.coyote-dt);
- if(s.buffer>0&&(s.on!==null||s.coyote>0)){s.vy=-565;s.on=null;s.coyote=0;s.buffer=0;burst(s.fx,190,s.y,'#a5bba4',8);beep(400)}
- let old=s.y;s.vy+=1180*dt;s.y+=s.vy*dt;
- let wx=s.camera+190,land=null;
- for(let p of s.platforms){if(p.dead)continue;let l=left(p,t),y=height(p,t);
- if(p.crack>0&&p.type==='fragile'){p.crack+=dt;if(p.crack>.48){p.dead=true;if(s.on===p){s.on=null;s.coyote=.08}continue}}
- if(s.vy>=0&&wx+12>l&&wx-12<l+p.w&&old<=y+3&&s.y>=y&&(!land||y<height(land,t)))land=p;
- if(p.fly&&p.x+p.w>s.camera&&p.x<s.camera+W){let fx=l+p.w*.55,fy=y-49;if(Math.hypot(wx-fx,(s.y-20)-fy)<32){p.fly=false;s.hits++;beep(680);burst(s.fx,fx-s.camera,fy,'#dfc38b',12)}}
- }
- if(land){let y=height(land,t);if(s.on!==land){burst(s.fx,190,y,'#9aad99',7);beep(land.type==='spring'?510:270)}
- s.y=y;s.vy=0;s.on=land;s.coyote=.1;if(land.type==='fragile'&&!land.crack)land.crack=.001;if(land.type==='spring'){s.vy=-740;s.on=null;s.coyote=0}}
- else if(s.on!==null){s.on=null;s.coyote=.1}
- s.score=Math.floor(s.camera/10)+s.hits*50;
- if(s.y>H+45)s.end='lost';else if(s.camera>=4000)s.end='won';extend();
- }
- function sideFrog(g,x,y,tilt){g.save();g.translate(x,y-19);g.rotate(tilt);
- poly(g,[[-25,7],[-19,-9],[-4,-15],[15,-12],[24,1],[20,13],[-17,15]],'#91a96e');
- poly(g,[[-22,6],[-12,-7],[2,-9],[13,1],[4,12],[-18,12]],'#647f4d');
- circle(g,12,-13,8,'#afc087');circle(g,15,-15,3,'#24382d');
- line(g,8,6,23,5,'#49633b',2);line(g,-17,10,-27,15,'#829965',5);line(g,9,11,19,16,'#829965',4);g.restore()}
- function platform(g,p,x,y,t){if(p.dead)return;let color=p.type==='spring'?'#9b8b70':p.type==='moving'?'#718c86':p.type==='fragile'?'#8c806c':'#71856a';
- poly(g,[[x,y],[x+p.w,y],[x+p.w-13,y+25],[x+13,y+25]],'#303d34');
- g.fillStyle=color;g.fillRect(x,y,p.w,9);g.fillStyle='#a0ac8b';g.fillRect(x+2,y-3,p.w-4,4);
- if(p.type==='fragile'){for(let k=1;k<4;k++){let xx=x+p.w*k/4;line(g,xx,y,xx-5,y+12,'#433d35',2);line(g,xx-5,y+12,xx+2,y+19,'#433d35',2)}}
- if(p.type==='spring'){for(let xx=x+12;xx<x+p.w-9;xx+=18){line(g,xx,y+10,xx+7,y+20,'#c7b38f',2);line(g,xx+7,y+20,xx+14,y+10,'#c7b38f',2)}}
- if(p.type==='moving'){line(g,x+12,y+16,x+29,y+16,'#adc3b8',2);line(g,x+p.w-29,y+16,x+p.w-12,y+16,'#adc3b8',2)}
- }
- function scene(g,t,camera,platforms,playerY,tilt,preview){let bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#243a37');bg.addColorStop(1,'#1b2927');g.fillStyle=bg;g.fillRect(0,0,W,H);
- for(let layer=0;layer<3;layer++){let base=225+layer*48,shift=camera*(.12+layer*.08);let pts=[[0,H]];for(let x=0;x<=W+32;x+=32){let y=base+Math.sin((x+shift)/95+layer)*22+Math.sin((x+shift)/44)*8;pts.push([x,y])}pts.push([W,H]);poly(g,pts,['#304840','#2a4038','#253930'][layer])}
- for(let i=0;i<28;i++){let x=((i*137-camera*.2)%W+W)%W,y=30+(i*73)%220;circle(g,x,y,1.5,'#879879')}
- for(let p of platforms){let x=left(p,t)-camera,y=height(p,t);if(x>W+100||x+p.w<0)continue;platform(g,p,x,y,t);if(p.fly&&!p.dead){let fx=x+p.w*.55,fy=y-49+Math.sin(t*4+p.phase)*3,gl=g.createRadialGradient(fx,fy,1,fx,fy,20);gl.addColorStop(0,'#d5bd7d99');gl.addColorStop(1,'#d5bd7d00');circle(g,fx,fy,20,gl);circle(g,fx,fy,5,'#ddc98c')}}
- sideFrog(g,190,playerY,tilt);
- if(!preview){label(g,'MOSS JUMP',16,25,'#b9c7b6',14);label(g,Math.floor(camera)+' m',W-90,25,'#b9c7b6',14)}
- }
- function draw(g,t,dt,preview=false){if(preview){let camera=(t*90)%360,ps=[ground(-120,500,390),ground(445,165,355,'moving',1),ground(675,155,380,'fragile',2),ground(902,155,340,'spring',3)];scene(g,t,camera,ps,355-Math.abs(Math.sin(t*2))*55,Math.sin(t*2)*.1,true);return}
- scene(g,s.distance/220,s.camera,s.platforms,s.y,clamp(s.vy/1600,-.23,.23),false);particles(g,s.fx,dt)}
- return {reset,input,update,draw,tap:input,get:()=>s};
-})();
-
-const games={pond:Pond,orbit:Orbit,jump:Jump};
+const Jump=window.MossJump({beep,meta:window.MossMeta});
+const Survivors=window.MossSurvivors({beep,meta:window.MossMeta});
+const games={pond:Pond,orbit:Orbit,jump:Jump,survivors:Survivors};
 const dialog=$('gameDialog'),board=$('board'),ctx=board.getContext('2d');
-let game='pond',mode='closed',frameId=0,last=0,clock=0,playClock=0,previewStamp=-1,resizeObs=null,priorFocus=null,previewModels={},reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let settled=true,choiceId=-1,game='pond',mode='closed',frameId=0,last=0,clock=0,playClock=0,previewStamp=-1,resizeObs=null,priorFocus=null,previewModels={},reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function finishRun(){
+ if(settled)return;settled=true;let s=games[game].get();save('moss-best-'+(game==='jump'?'jump-vertical':game),Math.max(bestFor(game),s.score));
+ if(game==='jump'||game==='survivors'){let m=window.MossMeta,build=game==='survivors'?Survivors.build():[];
+ if(game==='survivors')m.earn(Math.floor(s.kills/5)+Math.floor(s.time/20));
+ m.record(game,{score:s.score,time:game==='survivors'?s.time:playClock,build,ghost:game==='jump'?s.ghost:[],ghostMode:game==='jump'?'vertical':undefined})}
+}
+function hideChoices(){$('survPanel').hidden=true;choiceId=-1}
+function renderChoices(){
+ let s=Survivors.get(),panel=$('survPanel');
+ if(game!=='survivors'||mode!=='playing'||!s.choice){if(!panel.hidden)hideChoices();return}
+ panel.hidden=false;if(choiceId===s.choice.id)return;choiceId=s.choice.id;Survivors.clear();
+ let c=s.choice,box=$('survItems'),t=window.MossPortal?.t||((k)=>k);box.replaceChildren();
+ $('survTitle').textContent=t(c.type==='chest'?'chest':'level');$('survRoll').hidden=c.type==='chest';
+ function name(k){return k.startsWith('evo:')?t('evolution')+' · '+Survivors.evolutionLabel(k.slice(4),lang):Survivors.label(k,lang)}
+ if(c.type==='chest'){let p=document.createElement('div');p.className='rewardReel';for(let k of c.items){let item=document.createElement('span');item.textContent=name(k);p.append(item)}box.append(p);let b=document.createElement('button');b.className='primary';b.textContent=t('claim');b.onclick=()=>{Survivors.claimChest();hideChoices();sync()};box.append(b)}
+ else for(let k of c.items){let b=document.createElement('button');b.className='secondary choiceBtn';let strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=name(k);small.textContent=((s.build[k]||0)+1)+'/5';b.append(strong,small);let detail=document.createElement('em');detail.textContent=Survivors.describe(k,lang);b.append(detail);b.onclick=()=>{Survivors.choose(k);hideChoices();sync()};box.append(b)}
+ $('survRoll').textContent=t('rerollBtn')+' · '+(s.rerolls>0?s.rerolls+' free':'5 ✦');$('survRoll').onclick=()=>{if(Survivors.reroll()){choiceId=-1;renderChoices()}};
+}
+function atmosphere(){let mood='calm';if(game==='jump'&&mode==='playing'){let s=Jump.get();mood=s.anomaly||((s.hits>=3||s.score>bestFor('jump')*.8&&s.score>0)?'focus':'calm')}if(document.body.dataset.mood!==mood)document.body.dataset.mood=mood;atmosphereSound(mood)}
+const challenge=window.MossMeta.challenge();
+function challengeUI(){let banner=$('challengeBanner');banner.hidden=!challenge;if(challenge){$('challengeText').textContent=(lang==='ru'?'Вызов':'Challenge')+' · '+(challenge.game==='jump'?'Moss Jump':'Moss Survivors')+' · '+challenge.score+' pts · '+challenge.time+'s'+(challenge.distance?' · '+challenge.distance+'m':'');$('challengePlay').onclick=()=>openGame(challenge.game)}}
+$('shareRun').onclick=()=>{let r=window.MossMeta.get().records[game];if(r)window.MossMeta.share(game,r)};
+document.addEventListener('keyup',e=>{Survivors.key(e.code,false);Jump.key(e.code,false)});
+window.addEventListener('blur',()=>Survivors.clear());
+let stickPointer=null;
+function stickMove(e){let r=$('stick').getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.38),y=(e.clientY-r.top-r.height/2)/(r.height*.38),n=Math.max(1,Math.hypot(x,y));x/=n;y/=n;Survivors.joystick(x,y);$('stick').firstElementChild.style.transform='translate('+x*23+'px,'+y*23+'px)'}
+$('stick').addEventListener('pointerdown',e=>{if(mode!=='playing'||game!=='survivors')return;e.preventDefault();stickPointer=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)});
+$('stick').addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)stickMove(e)});
+function stickEnd(e){if(e.pointerId!==stickPointer)return;stickPointer=null;Survivors.joystick(0,0);$('stick').firstElementChild.style.transform=''}
+$('stick').addEventListener('pointerup',stickEnd);$('stick').addEventListener('pointercancel',stickEnd);$('stick').addEventListener('lostpointercapture',stickEnd);
+
 function tr(k){return text[lang][k]||k}
-function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));document.querySelectorAll('[data-lang]').forEach(e=>{e.classList.toggle('active',e.dataset.lang===lang);e.setAttribute('aria-pressed',String(e.dataset.lang===lang))});$('dailyStatus').textContent=(daily>=3?tr('done'):tr('progress'))+' · '+daily+'/3';for(let k of Object.keys(games))$(k+'Record').textContent=tr('record')+' · '+bestFor(k);soundUI();if(mode!=='closed')sync()}
+function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));document.querySelectorAll('[data-lang]').forEach(e=>{e.classList.toggle('active',e.dataset.lang===lang);e.setAttribute('aria-pressed',String(e.dataset.lang===lang))});$('dailyStatus').textContent=(daily>=3?tr('done'):tr('progress'))+' · '+daily+'/3';for(let k of Object.keys(games))$(k+'Record').textContent=tr('record')+' · '+bestFor(k);soundUI();challengeUI();window.dispatchEvent(new Event('moss-language'));if(mode!=='closed')sync()}
 function soundUI(){for(let id of ['sound','gameSound']){let e=$(id);e.textContent=muted?'♪ ×':'♪';e.setAttribute('aria-label',tr(muted?'on':'off'));e.setAttribute('aria-pressed',String(!muted))}}
 function toggleSound(){muted=!muted;save('moss-muted',muted?'1':'0');if(muted)stopAudio();else beep(440);soundUI()}
 function size(c){let d=Math.min(3,devicePixelRatio||1),w=Math.max(1,Math.round(c.clientWidth*d)),h=Math.round(w*H/W);if(c.width!==w||c.height!==h){c.width=w;c.height=h}let g=c.getContext('2d');g.setTransform(w/W,0,0,h/H,0,0);return g}
-function sync(){let s=games[game].get();$('score').textContent=s.score;$('wave').textContent=s.wave+'/5';$('best').textContent=Math.max(bestFor(game),s.score);$('help').textContent=tr(game+'Help');$('directions').hidden=game!=='pond'||mode!=='playing';$('catch').hidden=game==='pond'||mode!=='playing';$('catch').textContent=tr(game==='jump'?'jump':'catch');$('pause').hidden=mode!=='playing';
- let overlay=$('overlay');overlay.hidden=mode==='playing';if(mode!=='playing'){let ended=mode==='end';$('overLabel').textContent=tr('arcade');$('overTitle').textContent=mode==='ready'?tr('ready'):mode==='paused'?tr('paused'):tr(s.end==='won'?'won':'lost');$('overText').textContent=ended?tr(game==='pond'?'stats':game==='jump'?'jumpStats':'orbitStats')+' · '+s.score+' / '+s.wave+' / '+(game==='pond'?s.deliveries:s.hits):tr(game+'Help');$('resume').textContent=mode==='ready'?tr('start'):mode==='paused'?tr('resume'):tr('restart');$('restart').hidden=mode!=='paused';}
+function sync(){let s=games[game].get();$('score').textContent=s.score;$('wave').textContent=game==='survivors'?Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0'):s.wave+'/5';$('best').textContent=Math.max(bestFor(game),s.score);$('help').textContent=game==='survivors'?(lang==='ru'?'WASD / стрелки — движение, пробел — рывок. Атаки автоматические.':'WASD / arrows to move, Space to dash. Attacks are automatic.'):tr(game+'Help');$('directions').hidden=game!=='pond'||mode!=='playing';$('catch').hidden=game==='pond'||mode!=='playing';$('catch').textContent=game==='survivors'?'Dash':game==='jump'?(lang==='ru'?'Рывок вверх':'Upward boost'):tr('catch');$('pause').hidden=mode!=='playing';
+ $('stick').hidden=game!=='survivors'||mode!=='playing';$('shareRun').hidden=mode!=='end'||!['jump','survivors'].includes(game);$('shareRun').textContent=lang==='ru'?'Вызов по ссылке':'Challenge link';
+ let overlay=$('overlay');overlay.hidden=mode==='playing';if(mode!=='playing'){let ended=mode==='end';$('overLabel').textContent=tr('arcade');$('overTitle').textContent=mode==='ready'?tr('ready'):mode==='paused'?tr('paused'):tr(s.end==='won'?'won':'lost');$('overText').textContent=ended?(game==='survivors'?(lang==='ru'?'Время / киллы / DPS':'Time / kills / DPS'):tr(game==='pond'?'stats':game==='jump'?'jumpStats':'orbitStats'))+' · '+s.score+' / '+s.wave+' / '+(game==='pond'?s.deliveries:game==='survivors'?s.kills+' / '+(s.damage/Math.max(1,s.time)).toFixed(1):s.hits):tr(game+'Help');$('resume').textContent=mode==='ready'?tr('start'):mode==='paused'?tr('resume'):tr('restart');$('restart').hidden=mode!=='paused';if(ended&&game==='survivors')$('overText').textContent=Math.floor(s.time)+'s · '+s.kills+' kills · '+(s.damage/Math.max(1,s.time)).toFixed(1)+' DPS · '+Survivors.build().join(', ');}
 }
-function openGame(k){if(!games[k]||dialog.open)return;dailyRefresh();priorFocus=document.activeElement;game=k;mode='ready';games[k].reset();$('gameName').textContent={pond:'Pond Courier',orbit:'Orbit Bloom',jump:'Moss Jump'}[k];dialog.showModal();size(board);last=0;sync();$('resume').focus()}
-function start(){if(mode==='paused'||mode==='playing'){let previous=games[game].get();save('moss-best-'+game,Math.max(bestFor(game),previous.score))}games[game].reset();mode='playing';playClock=0;last=0;sync();board.focus()}
-function pause(){if(mode==='playing'){mode='paused';last=0;stopAudio();sync();$('resume').focus()}}
-function cleanup(){if(mode!=='closed'){let s=games[game].get();save('moss-best-'+game,Math.max(bestFor(game),s.score))}mode='closed';last=0;stopAudio();dailyRefresh();translate();priorFocus?.focus();priorFocus=null}
+function openGame(k){if(!games[k]||dialog.open)return;dailyRefresh();priorFocus=document.activeElement;game=k;mode='ready';settled=true;choiceId=-1;games[k].reset();$('gameName').textContent={pond:'Pond Courier',orbit:'Orbit Bloom',jump:'Moss Jump',survivors:'Moss Survivors'}[k];dialog.showModal();size(board);last=0;sync();$('resume').focus()}
+function start(){if(!settled)finishRun();games[game].reset();settled=false;choiceId=-1;mode='playing';playClock=0;last=0;sync();board.focus()}
+function pause(){if(mode==='playing'){Survivors.clear();Jump.clear();mode='paused';last=0;stopAudio();sync();$('resume').focus()}}
+function cleanup(){finishRun();Survivors.clear();Jump.clear();hideChoices();document.body.dataset.mood='calm';mode='closed';last=0;stopAudio();dailyRefresh();translate();priorFocus?.focus();priorFocus=null}
 dialog.addEventListener('close',cleanup);
 function interact(d){if(mode!=='playing')return;if(game==='pond')games.pond.input(d);else games[game].input();sync()}
 $('resume').onclick=()=>{if(mode==='paused'){mode='playing';last=0;sync();board.focus()}else start()};
@@ -174,23 +158,27 @@ $('dailyPlay').onclick=()=>openGame('pond');
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;save('moss-lang',lang);translate()});
 document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>interact(b.dataset.dir));
 document.addEventListener('keydown',e=>{if(!dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;let dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
- if(mode==='playing'&&game==='pond'&&dirs[e.code]){e.preventDefault();interact(dirs[e.code])}
- else if(mode==='playing'&&(game==='orbit'||game==='jump')&&e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)interact()}
+ if(mode==='playing'&&game==='jump'&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){e.preventDefault();Jump.key(e.code,true)}
+ else if(mode==='playing'&&game==='survivors'&&Survivors.get().choice==null&&dirs[e.code]){e.preventDefault();Survivors.key(e.code,true)}
+ else if(mode==='playing'&&game==='pond'&&dirs[e.code]){e.preventDefault();interact(dirs[e.code])}
+ else if(mode==='playing'&&(game==='orbit'||game==='jump'||game==='survivors')&&e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)interact()}
  else if(e.code==='KeyP'&&mode==='playing'&&!e.repeat)pause();
 });
-board.addEventListener('pointerdown',e=>{if(mode!=='playing')return;e.preventDefault();let r=board.getBoundingClientRect();games[game].tap((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);sync()});
+board.addEventListener('pointerdown',e=>{if(mode!=='playing')return;e.preventDefault();let r=board.getBoundingClientRect();games[game].tap((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);if(game==='jump')board.setPointerCapture(e.pointerId);sync()});
+board.addEventListener('pointermove',e=>{if(mode==='playing'&&game==='jump'&&board.hasPointerCapture(e.pointerId)){let r=board.getBoundingClientRect();Jump.steer((e.clientX-r.left)*W/r.width)}});
+board.addEventListener('pointercancel',()=>Jump.release());
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)pause()});
 window.addEventListener('storage',e=>{if(e.key?.startsWith('moss-')){dailyRefresh();daily=Math.max(daily,num(read('moss-daily-'+day,'0'),3));translate()}});
-function initPreview(){Pond.reset();Orbit.reset();Jump.reset();size($('pondPreview'));size($('orbitPreview'));size($('jumpPreview'))}
+function initPreview(){Pond.reset();Orbit.reset();Jump.reset();Survivors.reset();size($('pondPreview'));size($('orbitPreview'));size($('jumpPreview'));size($('survivorsPreview'))}
 initPreview();
-function resize(){previewStamp=-1;size($('pondPreview'));size($('orbitPreview'));size($('jumpPreview'));if(dialog.open)size(board)}
-resizeObs=new ResizeObserver(resize);for(let c of [$('pondPreview'),$('orbitPreview'),$('jumpPreview'),board])resizeObs.observe(c);
+function resize(){previewStamp=-1;size($('pondPreview'));size($('orbitPreview'));size($('jumpPreview'));size($('survivorsPreview'));if(dialog.open)size(board)}
+resizeObs=new ResizeObserver(resize);for(let c of [$('pondPreview'),$('orbitPreview'),$('jumpPreview'),$('survivorsPreview'),board])resizeObs.observe(c);
 function frame(ms){let dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;clock+=dt;
- if(!document.hidden){if(!dialog.open&&(previewStamp<0||(!reduced&&clock-previewStamp>=.04))){let previewTime=reduced?0:clock;Pond.draw($('pondPreview').getContext('2d'),previewTime,0,true);Orbit.draw($('orbitPreview').getContext('2d'),previewTime,0,true);Jump.draw($('jumpPreview').getContext('2d'),previewTime,0,true);previewStamp=clock;}
- if(dialog.open){let s=games[game].get();if(mode==='playing'){playClock+=dt;let before=s.score+'/'+s.wave+'/'+(s.streak??0);games[game].update(dt);if(s.end){mode='end';save('moss-best-'+game,Math.max(bestFor(game),s.score));stopAudio();sync()}else if(before!==s.score+'/'+s.wave+'/'+(s.streak??0))sync()}games[game].draw(ctx,playClock,mode==='playing'?dt:0)}}
+ if(!document.hidden){if(!dialog.open&&(previewStamp<0||(!reduced&&clock-previewStamp>=.04))){let previewTime=reduced?0:clock;Pond.draw($('pondPreview').getContext('2d'),previewTime,0,true);Orbit.draw($('orbitPreview').getContext('2d'),previewTime,0,true);Jump.draw($('jumpPreview').getContext('2d'),previewTime,0,true);Survivors.draw($('survivorsPreview').getContext('2d'),previewTime,0,true);previewStamp=clock;}
+ if(dialog.open){let s=games[game].get();if(mode==='playing'){playClock+=dt;let before=s.score+'/'+s.wave+'/'+(s.streak??0);games[game].update(dt);if(s.end){mode='end';finishRun();stopAudio();sync()}else if(before!==s.score+'/'+s.wave+'/'+(s.streak??0))sync()}games[game].draw(ctx,playClock,mode==='playing'?dt:0);renderChoices();atmosphere()}}
  frameId=requestAnimationFrame(frame)}
 const versionMeta=document.querySelector('meta[name="mossbit-version"]'),buildMeta=document.querySelector('meta[name="mossbit-build"]');$('version').textContent='v'+versionMeta.content+' · '+buildMeta.content;
 translate();frameId=requestAnimationFrame(frame);
-window.addEventListener('pagehide',()=>{if(mode==='playing')pause();if(mode==='paused'){let s=games[game].get();save('moss-best-'+game,Math.max(bestFor(game),s.score))}cancelAnimationFrame(frameId);stopAudio()});
+window.addEventListener('pagehide',()=>{if(mode==='playing')pause();if(mode==='paused')finishRun();cancelAnimationFrame(frameId);stopAudio()});
 window.addEventListener('pageshow',e=>{if(e.persisted){last=0;cancelAnimationFrame(frameId);frameId=requestAnimationFrame(frame)}});
 })();
