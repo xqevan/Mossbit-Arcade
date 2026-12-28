@@ -1,0 +1,5 @@
+Mossbit Arcade
+Upload all files to the root of a static hosting project. No build step required.
+Netlify: https://app.netlify.com/drop
+Cloudflare Pages: https://pages.cloudflare.com/
+GitHub Pages: https://pages.github.com/
