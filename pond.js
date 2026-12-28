@@ -9,31 +9,32 @@ function ring(g,x,y,r,c,w=1){g.beginPath();g.arc(x,y,r,0,T);g.strokeStyle=c;g.li
 function label(g,s,x,y,c='#c6d1bd',n=13){g.fillStyle=c;g.font='600 '+n+'px Segoe UI,Arial';g.fillText(s,x,y)}
 window.MossPond=({beep,meta})=>{
  let s,keys=new Set(),aim=null,acc=0;
- function reset(){s={x:95,y:240,angle:0,wave:1,score:0,deliveries:0,hits:0,hp:3,time:0,left:55,carry:false,fly:null,home:{x:720,y:240},rocks:[],pads:[],fx:[],dash:0,dashTime:0,inv:0,chain:0,chainTime:0,end:'',seed:1491,notice:''};keys.clear();aim=null;acc=0;wave()};
+ function reset(){s={x:95,y:240,angle:0,score:0,deliveries:0,hits:0,hp:3,time:0,carry:false,fly:null,home:{x:720,y:240},rocks:[],pads:[],fx:[],dash:0,dashTime:0,inv:0,chain:0,chainTime:0,end:'',seed:1491};keys.clear();aim=null;acc=0;populate()};
  function rand(){s.seed=(s.seed*1664525+1013904223)>>>0;return s.seed/4294967296}
- function wave(){s.rocks=reeds.map(([x,y,r])=>({x:x+(s.wave===1?0:(rand()-.5)*20),y:y+(s.wave===1?0:(rand()-.5)*25),r}));s.pads=[];for(let i=0;i<Math.min(5,s.wave+1);i++)s.pads.push({x:220+i*83,y:155+(i%3)*75,phase:rand()*T,r:19+rand()*7});place()}
- function place(){for(let i=0;i<80;i++){let p={x:70+rand()*650,y:55+rand()*370,rare:rand()<.2};if(s.rocks.every(r=>D(p,r)>r.r+22)&&D(p,s.home)>85&&D(p,s)>70){s.fly=p;return}}s.fly={x:400,y:75,rare:false}}
+ function populate(){s.rocks=reeds.map(([x,y,r])=>({x,y,r}));s.pads=[];for(let i=0;i<2;i++)addPad();place()}
+ function addPad(){let spots=[[235,65],[390,260],[520,365],[680,400],[75,220],[410,75]],p=spots[s.pads.length];if(!p||D({x:p[0],y:p[1]},s)<65)return;s.pads.push({x:p[0],y:p[1],phase:rand()*T,r:19+rand()*7})}
+ function place(){for(let i=0;i<100;i++){let p={x:45+rand()*710,y:40+rand()*400,rare:rand()<.2};if(!blocked(p.x,p.y)&&s.rocks.every(r=>D(p,r)>r.r+24)&&D(p,s.home)>60&&D(p,s)>55){s.fly=p;return}}s.fly=null}
  function key(k,on){if(on){keys.add(k);aim=null}else keys.delete(k)}
  function clear(){keys.clear();aim=null}
  function tap(x,y){aim={x:cl(x,18,782),y:cl(y,18,462)}}
  function input(){if(s.end||s.dash>0)return;s.dash=2.5;s.dashTime=.22;s.inv=Math.max(s.inv,.25);beep(490);burst(s.x,s.y,'#b2c7a0',12)}
  function burst(x,y,col,n){for(let i=0;i<n&&s.fx.length<160;i++){let a=i*T/n;s.fx.push({x,y,vx:Math.cos(a)*65,vy:Math.sin(a)*65,life:.5,col})}}
- function padPos(p){return {x:p.x+Math.sin(s.time*.75+p.phase)*20,y:p.y+Math.cos(s.time*.6+p.phase)*12,r:p.r}}
+ function padPos(p){let speed=1+Math.min(1.5,s.time/180);return {x:p.x+Math.sin(s.time*.75*speed+p.phase)*20,y:p.y+Math.cos(s.time*.6*speed+p.phase)*12,r:p.r}}
  function blocked(x,y){return s.rocks.some(r=>Math.hypot(x-r.x,y-r.y)<r.r+11)||s.pads.some(p=>{let q=padPos(p);return Math.hypot(x-q.x,y-q.y)<q.r+9})}
- function tick(dt){s.time+=dt;s.left-=dt;s.dash=Math.max(0,s.dash-dt);s.dashTime=Math.max(0,s.dashTime-dt);s.inv=Math.max(0,s.inv-dt);s.chainTime=Math.max(0,s.chainTime-dt);if(!s.chainTime)s.chain=0;
+ function tick(dt){s.time+=dt;if(s.pads.length<Math.min(6,2+Math.floor(s.time/40)))addPad();if(!s.fly&&!s.carry)place();s.dash=Math.max(0,s.dash-dt);s.dashTime=Math.max(0,s.dashTime-dt);s.inv=Math.max(0,s.inv-dt);s.chainTime=Math.max(0,s.chainTime-dt);if(!s.chainTime)s.chain=0;
  let dx=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0),dy=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);
  if(!dx&&!dy&&aim){dx=aim.x-s.x;dy=aim.y-s.y;if(Math.hypot(dx,dy)<8){aim=null;dx=dy=0}}
  let n=Math.hypot(dx,dy);if(n){dx/=n;dy/=n;s.angle=Math.atan2(dy,dx)}
  if(s.dashTime){dx=Math.cos(s.angle);dy=Math.sin(s.angle)}
- let speed=(s.dashTime?430:145),flow=Math.sin(s.time*.7+s.y*.018)*28;
+ let speed=(s.dashTime?430:145),flow=Math.sin(s.time*.7+s.y*.018)*(28+Math.min(55,s.time*.22));
  let X=cl(s.x+(dx*speed+flow)*dt,18,782),Y=cl(s.y+dy*speed*dt,18,462);
- if(!blocked(X,s.y))s.x=X;if(!blocked(s.x,Y))s.y=Y;
- if(blocked(s.x,s.y)&&s.inv<=0){s.hp--;s.inv=1.2;s.chain=0;s.x=cl(s.x-Math.cos(s.angle)*18,18,782);s.y=cl(s.y-Math.sin(s.angle)*18,18,462);beep(190)}
+ let contact=blocked(X,s.y)||blocked(s.x,Y);if(!blocked(X,s.y))s.x=X;if(!blocked(s.x,Y))s.y=Y;
+ if((contact||blocked(s.x,s.y))&&s.inv<=0){s.hp--;s.inv=1.2;s.chain=0;beep(190);burst(s.x,s.y,'#b89170',10)}
  if(s.dashTime||n&&Math.random()<.07)burst(s.x,s.y,'#789c8e',2);
  if(!s.carry&&s.fly&&D(s,s.fly)<22){s.carry=true;s.rare=s.fly.rare;s.fly=null;beep(620);burst(s.x,s.y,'#dcc489',10)}
  if(s.carry&&D(s,s.home)<34){s.chain++;s.chainTime=8;s.deliveries++;s.hits++;let gain=(100+(s.rare?100:0))*Math.min(4,s.chain);s.score+=gain;s.carry=false;beep(730);burst(s.home.x,s.home.y,'#d7bd87',20);s.notice='delivered';
- if(s.deliveries%3===0){if(s.wave===5)s.end='won';else{s.wave++;s.left=58-s.wave*3;wave()}}else place()}
- if(s.left<=0||s.hp<=0)s.end='lost';
+ place()}
+ if(s.hp<=0)s.end='lost';
  for(let i=s.fx.length-1;i>=0;i--){let p=s.fx[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)s.fx.splice(i,1)}
  }
  function update(dt){if(s.end)return;acc=Math.min(.1,acc+dt);while(acc>=1/60&&!s.end){tick(1/60);acc-=1/60}}
@@ -54,7 +55,7 @@ window.MossPond=({beep,meta})=>{
  let x=preview?380+Math.sin(tt*1.5)*80:m.x,y=preview?235+Math.cos(tt*1.5)*40:m.y;
  ring(g,x,y,23+Math.sin(tt*4)*3,'#a6bf9b66',1.5);frog(g,x,y,preview?tt*.5:m.angle,tt,m.carry);
  if(!preview){for(let p of m.fx){g.globalAlpha=cl(p.life*2,0,1);circle(g,p.x,p.y,2.5,p.col)}g.globalAlpha=1;
- g.fillStyle='#182a26dd';g.fillRect(10,10,205,40);label(g,'DELIVERY '+m.deliveries%3+'/3  ·  ×'+Math.max(1,m.chain),20,27);label(g,'♥ '+m.hp+'   '+Math.ceil(Math.max(0,m.left))+'s',20,43,'#c4ad89',12);
+ g.fillStyle='#182a26dd';g.fillRect(10,10,205,40);label(g,'DELIVERED '+m.deliveries+'  ·  ×'+Math.max(1,m.chain),20,27);label(g,'♥ '+m.hp+'   '+Math.floor(m.time)+'s',20,43,'#c4ad89',12);
  label(g,'DASH '+(m.dash?m.dash.toFixed(1):'READY'),W-117,25,'#b9c9ae',12);
  }}
  return {reset,update,draw,input,key,clear,tap,get:()=>s,steer:tap,release:()=>{aim=null}};

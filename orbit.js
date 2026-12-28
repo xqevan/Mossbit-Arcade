@@ -10,15 +10,15 @@ function diamond(g,x,y,r,c){g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.7,y);g.l
 function txt(g,s,x,y,c='#9da99b',n=13){g.fillStyle=c;g.font='600 '+n+'px Segoe UI,Arial';g.fillText(s,x,y)}
 window.MossOrbit=({beep,meta})=>{
  let s,acc=0;
- function reset(){s={phase:0,target:1.4,wave:1,score:0,hits:0,progress:0,streak:0,life:3,time:0,cool:0,notice:'',noticeTime:0,end:''};acc=0}
- function width(){return .70-(s.wave-1)*.045}
+ function reset(){s={phase:0,target:1.4,targetBase:1.4,score:0,hits:0,streak:0,life:3,time:0,cool:0,notice:'',noticeTime:0,end:''};acc=0}
+ function width(){return Math.max(.25,.70-s.hits*.008)}
  function input(){if(s.end||s.cool>0)return;let d=delta(s.phase,s.target),w=width();s.cool=.3;s.noticeTime=1.1;
- if(d<=w){let perfect=d<w*.35;s.streak++;s.hits++;s.progress++;s.score+=(perfect?25:10)*s.wave*Math.min(5,s.streak);s.notice=perfect?'PERFECT':'HIT';beep(perfect?670:510,.09);
- s.target=(s.target+1.7+(s.hits%4)*.43)%T;
- if(s.progress>=5){s.progress=0;if(s.wave===5)s.end='won';else{s.wave++;s.life=Math.min(3,s.life+1);beep(600,.12)}}
+ if(d<=w){let perfect=d<w*.35;s.streak++;s.hits++;s.score+=(perfect?25:10)*Math.min(5,s.streak);s.notice=perfect?'PERFECT':'HIT';beep(perfect?670:510,.09);
+ s.targetBase=(s.targetBase+1.7+(s.hits%4)*.43)%T;s.target=s.targetBase;
+ if(s.hits%10===0){s.life=Math.min(3,s.life+1);beep(600,.12)}
  }else{s.life--;s.streak=0;s.notice='MISS';beep(220,.09);if(!s.life)s.end='lost'}
  }
- function update(dt){if(s.end)return;acc=Math.min(.1,acc+dt);while(acc>=1/60){let d=1/60;acc-=d;s.time+=d;s.cool=Math.max(0,s.cool-d);s.noticeTime=Math.max(0,s.noticeTime-d);s.phase=(s.phase+d*(1.15+s.wave*.13))%T}}
+ function update(dt){if(s.end)return;acc=Math.min(.1,acc+dt);while(acc>=1/60&&!s.end){let d=1/60;acc-=d;s.time+=d;s.cool=Math.max(0,s.cool-d);s.noticeTime=Math.max(0,s.noticeTime-d);let speed=Math.min(3.5,1.15+s.time*.012+s.hits*.025);s.phase=(s.phase+d*speed)%T;s.target=s.targetBase+Math.sin(s.time*1.3)*Math.min(.45,Math.max(0,s.hits-8)*.012)}}
  function tap(){input()}
  function draw(g,t,dt,preview=false){
  let phase=preview?t*.9:s.phase,target=preview?1.5+Math.sin(t*.3)*.4:s.target,w=preview?.65:width();
@@ -33,7 +33,7 @@ window.MossOrbit=({beep,meta})=>{
  let [x,y]=pt(R,phase);for(let k=5;k>0;k--){let [X,Y]=pt(R,phase-k*.025);circle(g,X,Y,2.5,'#879477')}
  circle(g,x,y,10,'#283328');circle(g,x,y,7,'#c1ba8b');circle(g,x,y,3,'#d0c69c');
  circle(g,CX,CY,35,'#354239');circle(g,CX,CY,29,'#29342d');diamond(g,CX,CY,17,'#9b916c');diamond(g,CX,CY,8,'#b1a77c');
- if(!preview){g.fillStyle='#1a2525dd';g.fillRect(12,12,190,47);txt(g,'HITS  '+s.progress+'/5  ·  ×'+Math.max(1,s.streak),22,31,'#a9b59b');txt(g,'LIFE  '+s.life+' / 3',22,48,'#b5a380',12);
+ if(!preview){g.fillStyle='#1a2525dd';g.fillRect(12,12,190,47);txt(g,'HITS  '+s.hits+'  ·  ×'+Math.max(1,s.streak),22,31,'#a9b59b');txt(g,'LIFE  '+s.life+' / 3',22,48,'#b5a380',12);
  if(s.noticeTime>0){g.textAlign='center';txt(g,s.notice,CX,448,s.notice==='MISS'?'#ad896f':'#b5bd91',17);g.textAlign='left'}}
  }
  return {reset,update,draw,input,tap,key:()=>{},clear:()=>{},get:()=>s};
