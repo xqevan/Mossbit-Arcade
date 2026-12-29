@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 390" preserveAspectRatio="none">
+ <defs>
+  <pattern id="brick" width="100" height="42" patternUnits="userSpaceOnUse">
+   <path d="M0 0h100M0 21h100M25 0v21m50 0v21" fill="none" stroke="#38472b" stroke-width="2" opacity=".55"/>
+  </pattern>
+  <pattern id="floor" width="96" height="48" patternUnits="userSpaceOnUse">
+   <path d="M0 0h48v24H0zm48 24h48v24H48z" fill="#273325"/>
+  </pattern>
+ </defs>
+ <path fill="#708848" d="M0 0h1440v290H0z"/>
+ <path fill="url(#brick)" d="M0 0h1440v290H0z"/>
+ <path fill="#697357" stroke="#191b16" stroke-width="4" d="M0 277h1440v113H0z"/>
+ <g fill="#46513b" stroke="#303b29" stroke-width="1.8">
+  <path d="m0 278 83 0-83 20zm166 0h83l-71 20H78zm166 0h83l-59 20h-99zm166 0h83l-47 20h-99zm166 0h83l-35 20h-99zm166 0h83l-23 20h-99zm166 0h83l-11 20h-99zm166 0h83l1 20h-99zm166 0h83l13 20h-99z"/>
+  <path d="m0 298 78 0-128 25H0zm178 0h79l-110 25H42zm178 0h79l-92 25H237zm178 0h79l-74 25H433zm178 0h79l-56 25H629zm178 0h79l-38 25H825zm178 0h79l-20 25H1021zm178 0h79l-2 25h-116zm178 0h79l16 25h-116z"/>
+  <path d="m42 323 105 0-148 30h-104zm195 0h106l-129 30H109zm196 0h106l-110 30H323zm196 0h106l-91 30H537zm196 0h106l-72 30H751zm196 0h106l-53 30H965zm196 0h106l-34 30h-106zm196 0h106l-15 30h-106z"/>
+  <path d="M0 353h109l-153 37H0zm214 0h109l-132 37H65zm215 0h108l-111 37H300zm215 0h107l-90 37H535zm215 0h106l-69 37H770zm215 0h105l-48 37h-126zm215 0h103l-27 37h-126zm215 0h100v37h-121z"/>
+ </g>
+ <path d="M0 277h1440" stroke="#191b16" stroke-width="5"/>
+</svg>

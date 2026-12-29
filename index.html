@@ -1,23 +1,117 @@
-<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#191c19"><meta name="mossbit-version" content="3.3.0"><meta name="mossbit-build" content="2026-12-28"><title>Mossbit Arcade</title><link rel="icon" href="frog.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
-<script src="meta.js" defer></script><script src="profile.js" defer></script><script src="pond.js" defer></script><script src="orbit.js" defer></script><script src="jump.js" defer></script><script src="game.js" defer></script></head>
-<body><header class="masthead"><div class="headInner"><a href="#home" class="brand"><span class="brandMark"><img src="frog.svg" alt=""></span><span class="wordmark">Mossbit<span>ARCADE</span></span></a><nav class="mainNav"><a href="#catalog" class="current" data-i="catalog"></a></nav><div class="utilities"><button class="profileButton" id="profileOpen" type="button">Профиль</button><div class="language"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div><button class="sound" id="sound" aria-label="Sound"></button></div></div></header>
-<main id="home" class="page">
-<section class="hero"><div class="heroCopy"><div class="kicker"><span class="sigil">✳</span> MOSSBIT / FIELD ARCADE</div><h1 data-i="title"></h1><p data-i="intro"></p><a href="#catalog" class="primary"><span data-i="explore"></span><b>↘</b></a><div class="heroIndex"><span>01 — 03</span><i></i><span>FIELD COLLECTION</span></div></div>
-<div class="heroArt"><img src="fieldscape.svg" alt=""><div class="artTop"><span>MB / 001</span><span>FIELD STUDY</span></div><div class="artBottom"><span>✦ &nbsp; MOSSWATER</span><span>EST. 01</span></div></div></section>
-
-<section id="challengeBanner" class="challengeStrip" hidden><strong id="challengeText"></strong><button id="challengePlay" class="textButton" data-i="play"></button></section>
-<section id="catalog" class="collection"><div class="collectionHead"><div><div class="eyebrow">01 / COLLECTION</div><h2 data-i="collection"></h2></div><span class="collectionCount" data-i="count"></span></div>
-<div class="cards">
-<article class="gameCard" data-theme="pond"><div class="cardArt"><canvas id="pondPreview" width="800" height="480" aria-hidden="true"></canvas><span class="artNo">01</span></div><div class="cardBody"><div class="cardTag" data-i="pondTag"></div><h3>Pond Courier</h3><p data-i="pondDesc"></p><div class="cardFoot"><span id="pondRecord" class="record"></span><button class="primary" data-game="pond"><span data-i="play"></span> <b>↗</b></button></div></div></article>
-<article class="gameCard" data-theme="orbit"><div class="cardArt"><canvas id="orbitPreview" width="800" height="480" aria-hidden="true"></canvas><span class="artNo">02</span></div><div class="cardBody"><div class="cardTag" data-i="orbitTag"></div><h3>Orbit Bloom</h3><p data-i="orbitDesc"></p><div class="cardFoot"><span id="orbitRecord" class="record"></span><button class="primary" data-game="orbit"><span data-i="play"></span> <b>↗</b></button></div></div></article>
-<article class="gameCard" data-theme="jump"><div class="cardArt"><canvas id="jumpPreview" width="800" height="480" aria-hidden="true"></canvas><span class="artNo">03</span></div><div class="cardBody"><div class="cardTag" data-i="jumpTag"></div><h3>Moss Jump</h3><p data-i="jumpDesc"></p><div class="cardFoot"><span id="jumpRecord" class="record"></span><button class="primary" data-game="jump"><span data-i="play"></span> <b>↗</b></button></div><button class="shareLink" data-share="jump" data-i="share"></button></div></article>
-</div></section></main>
-<footer class="footer"><strong>Mossbit Arcade</strong><span data-i="footer"></span><span class="version" id="version"></span></footer>
-<dialog id="gameDialog"><div class="gameBar"><div><div class="eyebrow" data-i="hall"></div><h2 id="gameName"></h2></div><div class="barActions"><button id="gameSound" class="sound"></button><button id="pause" class="secondary" data-i="pause"></button><button id="close" class="sound" aria-label="Close">✕</button></div></div>
-<div class="hud"><div><span data-i="score"></span><b id="score">0</b></div><div><span data-i="time"></span><b id="elapsed">00:00</b></div><div><span data-i="best"></span><b id="best">0</b></div></div>
-<div class="stage"><canvas id="board" width="800" height="480" tabindex="0"></canvas><div class="overlay" id="overlay"><div class="overlayPanel"><div class="eyebrow" data-i="hall"></div><h3 id="overTitle"></h3><p id="overText"></p><div class="overlayActions"><button id="resume" class="primary"></button><button id="restart" class="secondary"></button><button id="shareRun" class="secondary" hidden></button></div></div></div></div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#191b16"><meta name="pepe-version" content="6.1.0"><meta name="pepe-build" content="2026-12-28"><title>Pepe Arcade</title>
+ <link rel="icon" href="pepe-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hall.css"><link rel="stylesheet" href="arcade.css">
+ <script src="store.js" defer></script><script src="progress.js" defer></script><script src="outfits.js" defer></script><script src="meta.js" defer></script><script src="profile.js" defer></script><script src="pond.js" defer></script><script src="orbit.js" defer></script><script src="jump.js" defer></script><script src="pepe-engine.js" defer></script><script src="pepe-core6.js" defer></script><script src="pepe-world6.js" defer></script><script src="pepe-polish61.js" defer></script><script src="stickers61.js" defer></script><script src="fly.js" defer></script><script src="fly-ui6.js" defer></script><script src="scenes.js" defer></script><script src="game.js" defer></script><script src="arcade.js" defer></script>
+ </head><body><header class="topbar"><div class="topInner">
+ <a class="brand" href="#home" aria-label="Pepe Arcade"><img class="brandCoin" src="pepe-mark.svg" alt=""><span>PEPE<span class="brandSmall">ARCADE</span></span></a>
+ <nav class="nav"><a class="navActive" href="#catalog" data-t="hall"></a><button id="profileOpen" type="button"></button></nav>
+ <div class="topActions"><button class="soundButton" id="sound" type="button" aria-label="Sound"></button>
+ <button class="tokenButton" type="button" data-info="shop"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#e7b735" stroke="#191b16" stroke-width="3"/><path d="m16 6 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#191b16"/></svg><span data-t="tokens"></span><b id="tokenCount">0</b></button>
+ <div class="lang"><button data-lang="ru" type="button">RU</button><button data-lang="en" type="button">EN</button></div></div></div></header>
+ <div class="ticker"><div class="tickerTrack" id="tickerTrack"></div></div><main id="home" class="page">    <section class="marquee" aria-labelledby="mainTitle">
+      <div class="hallWall" aria-hidden="true">
+        <div class="wallPoster posterOne"><b>01</b><span>PLAY<br>AGAIN</span></div>
+        <div class="wallPoster posterTwo"><b>★</b><span>PEPE<br>CLUB</span></div>
+        <svg class="cable" viewBox="0 0 1000 70" preserveAspectRatio="none"><path d="M0 8Q180 75 340 12T680 15T1000 8" fill="none" stroke="#191b16" stroke-width="5"/><path d="M0 16Q180 83 340 20T680 23T1000 16" fill="none" stroke="#191b16" stroke-width="2"/></svg>
+      </div>
+      <div class="marqueeCopy">
+        <div class="ticket"><span class="ticketStar">✦</span><span data-t="ticket">БИЛЕТ В ЗАЛ</span><span class="ticketNum">№ 001</span></div>
+        <h1 id="mainTitle"><span>PEPE</span> <span>ARCADE</span></h1>
+        <p data-t="intro">Четыре автомата. Один зал. Жаба за главного.</p>
+        <a class="bigButton" href="#catalog"><span data-t="choose">Выбрать автомат</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+      </div>
+      <div class="hostArea">
+        <span class="hostSeal" aria-hidden="true"><b>P1</b><small>HOST</small></span>
+        <div class="hostBubble" id="hostBubble" aria-live="polite">Выбирай автомат!</div>
+        <button class="host" id="host" type="button" aria-label="Поговорить с Pepe">
+          <svg id="hostArt" viewBox="0 0 440 270" aria-hidden="true">
+            <g stroke="#191b16" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+              <!-- Jacket and collar -->
+              <path d="M55 270 68 218q7-29 44-43l58-22 97 1 59 25q36 14 49 47l13 44z" data-coat="true" fill="#b83d2e"/>
+              <path d="m113 181 37-17 32 20-25 31-38-13zm149-26 47 19-1 30-38 15-31-36z" fill="#f0dca5"/>
+              <path d="m163 169 34 22 48-20 25 47-19 52h-79l-23-57z" fill="#f5e4b4"/>
+              <path d="m77 224 36 9-8 37H60m261-53 41 12 14 41h-53z" fill="#8a3027"/>
+              <path d="M120 222v48m181-51 8 51" fill="none"/>
+              <path d="m204 207 8 8-2 55h-11l3-55z" fill="#e5b53b"/>
+              <!-- Pepe head -->
+              <path d="M91 119q-2-27 19-46 7-29 35-42 29-14 61 2 27-19 57-8 28 8 37 33 23 5 37 21 10 11-2 22 12 12 3 23 13 13 8 29-8 24-38 36-41 20-94 15-69-5-103-32-20-16-20-53z" fill="#558d3e"/>
+              <path d="M113 75q6-28 31-39 31-13 60 3 22 13 27 32-40-12-68-9-24 2-50 13z" fill="#70a54a" stroke-width="4"/>
+              <path d="M207 36q26-15 52-6 26 9 37 28-31-4-63 12-8-21-26-34z" fill="#659c46" stroke-width="4"/>
+              <path d="M99 118q12-29 39-44 31-16 76-9 37 7 60 14 34 10 54 25-8 14-3 26 22 13 17 30-12 24-53 35-49 12-100 1-52-12-78-34-15-13-12-44z" fill="#5f9843" stroke-width="4"/>
+              <path d="M124 79q42-24 86-13l21 8q-45-9-79 4l-28 9z" fill="#79ad51" stroke-width="4"/>
+              <path d="M218 73q40-20 80-13 26 4 40 22-25-8-45-7-33 0-65 10z" fill="#71a54a" stroke-width="4"/>
+              <path d="M137 100q32-25 66-23 26 1 42 18-10 19-37 23-40 5-71-18z" fill="#f5e8bd" stroke-width="4"/>
+              <path d="M237 95q24-22 57-20 27 1 43 18-5 16-25 21-33 6-67-8z" fill="#f5e8bd" stroke-width="4"/>
+              <g clip-path="url(#eyeClip)" id="pupils" stroke-width="2" fill="#191b16">
+                <ellipse cx="200" cy="99" rx="15" ry="17"/><ellipse cx="295" cy="96" rx="15" ry="17"/>
+                <g fill="#f5e8bd" stroke="none"><circle cx="195" cy="93" r="4"/><circle cx="205" cy="99" r="2.5"/><circle cx="290" cy="90" r="4"/><circle cx="300" cy="96" r="2.5"/></g>
+              </g>
+              <path d="M133 97q33-28 70-27 26 1 43 19-24-11-43-11-34 1-65 27z" fill="#73a94c" stroke-width="4"/>
+              <path d="M239 88q29-23 58-19 28 2 43 20-20-11-44-12-29 0-52 18z" fill="#6fa448" stroke-width="4"/>
+              <path d="M144 117q30 19 66 11m39-17q28 17 59 9m-190 21q4-9 15-12m78 0 20-13" fill="none" stroke-width="3"/>
+              <g class="blinkLids" fill="#70a54a" stroke-width="4">
+                <path d="M137 100q32-25 66-23 26 1 42 18-10 19-37 23-40 5-71-18z"/>
+                <path d="M237 95q24-22 57-20 27 1 43 18-5 16-25 21-33 6-67-8z"/>
+                <path d="M143 101q43 18 92-3m8 0q45 18 88-3" fill="none"/>
+              </g>
+              <path d="M128 151q7-8 20-3 56 23 114 20 39-2 68-13 12-4 15 5 3 10-11 16-36 17-83 17-60 2-113-24-15-7-10-18z" fill="#d97a36" stroke-width="5"/>
+              <path d="M142 157q60 27 121 22 37-3 70-15" fill="none" stroke="#5c3222" stroke-width="3"/>
+              <!-- Raised hand and token -->
+              <path d="m348 218 6-28 13-16 8-20q3-7 9-4 5 3 2 10l-6 17 11-12q5-5 10-1 4 4 0 9l-10 15 12-7q6-3 9 2 3 5-3 10l-23 22-13 15z" fill="#629844" stroke-width="5"/>
+              <path d="m341 220 36 17-10 25-41-17z" data-coat="true" fill="#b83d2e"/>
+              <circle cx="390" cy="144" r="17" fill="#e7b735" stroke-width="4"/>
+              <circle cx="390" cy="144" r="11" fill="none" stroke-width="2" stroke-dasharray="3 3"/>
+              <path d="m390 136 2 5 5 1-4 4 1 5-4-2-5 2 1-5-4-4 5-1z" fill="#191b16" stroke="none"/>
+            </g>
+            <defs><clipPath id="eyeClip"><path d="M137 100q32-25 66-23 26 1 42 18-10 19-37 23-40 5-71-18zm100-5q24-22 57-20 27 1 43 18-5 16-25 21-33 6-67-8z"/></clipPath></defs>
+          </svg>
+        </button>
+        <div class="counter"><span data-t="counter">КАССА</span><b>№ 01</b><i aria-hidden="true"></i></div>
+      </div>
+    </section>
+<section class="hallSection" id="catalog"><div class="sectionHead"><h2 data-t="machines"></h2><span class="openSign" data-t="open"></span></div><div class="cabinetGrid"><article class="cabinet" data-game="pond">
+ <div class="marqueeSign"><small data-i="pondTag"></small><h3>Pond Courier</h3></div><span class="cabinetBadge" aria-hidden="true">P</span>
+ <div class="screenFrame"><div class="screen"><div class="demoScene" data-scene="pond" aria-hidden="true"></div></div></div>
+ <div class="controlDeck" aria-hidden="true"><span class="stick"></span><span class="deckButtons"><i></i><i></i><i></i></span></div>
+ <div class="cabinetInfo"><p data-i="pondDesc"></p><div class="cabinetRecord"><span data-t="personal"></span><b id="pondRecord"></b></div>
+ <button class="cabinetButton" type="button" data-game="pond"><span data-i="play"></span><b>→</b></button>
+ </div></article><article class="cabinet" data-game="orbit">
+ <div class="marqueeSign"><small data-i="orbitTag"></small><h3>Orbit Bloom</h3></div><span class="cabinetBadge" aria-hidden="true">◈</span>
+ <div class="screenFrame"><div class="screen"><div class="demoScene" data-scene="orbit" aria-hidden="true"></div></div></div>
+ <div class="controlDeck" aria-hidden="true"><span class="stick"></span><span class="deckButtons"><i></i><i></i><i></i></span></div>
+ <div class="cabinetInfo"><p data-i="orbitDesc"></p><div class="cabinetRecord"><span data-t="personal"></span><b id="orbitRecord"></b></div>
+ <button class="cabinetButton" type="button" data-game="orbit"><span data-i="play"></span><b>→</b></button>
+ </div></article><article class="cabinet" data-game="jump">
+ <div class="marqueeSign"><small data-i="jumpTag"></small><h3>Pepe Jump</h3></div><span class="cabinetBadge" aria-hidden="true">↑</span>
+ <div class="screenFrame"><div class="screen"><div class="demoScene" data-scene="jump" aria-hidden="true"></div></div></div>
+ <div class="controlDeck" aria-hidden="true"><span class="stick"></span><span class="deckButtons"><i></i><i></i><i></i></span></div>
+ <div class="cabinetInfo"><p data-i="jumpDesc"></p><div class="cabinetRecord"><span data-t="personal"></span><b id="jumpRecord"></b></div>
+ <button class="cabinetButton" type="button" data-game="jump"><span data-i="play"></span><b>→</b></button>
+ </div></article><article class="cabinet" data-game="fly">
+ <div class="marqueeSign"><small data-i="flyTag"></small><h3>Fly Catcher</h3></div><span class="cabinetBadge" aria-hidden="true">F</span>
+ <div class="screenFrame"><div class="screen"><div class="demoScene" data-scene="fly" aria-hidden="true"></div></div></div>
+ <div class="controlDeck" aria-hidden="true"><span class="stick"></span><span class="deckButtons"><i></i><i></i><i></i></span></div>
+ <div class="cabinetInfo"><p data-i="flyDesc"></p><div class="cabinetRecord"><span data-t="personal"></span><b id="flyRecord"></b></div>
+ <button class="cabinetButton" type="button" data-game="fly"><span data-i="play"></span><b>→</b></button>
+ </div></article></div></section>
+ <section class="extras"><article class="extraPanel dailyPanel"><h2 data-t="dailyTitle"></h2><div id="dailyContent"></div></article>
+ <article class="extraPanel scorePanel" id="scores"><h2 data-t="scores"></h2><p data-t="onlyYou"></p><div class="scoreTabs" id="scoreTabs"></div><div class="scoreRows" id="scoreRows"></div></article>
+ <article class="extraPanel skinPanel"><h2 data-t="skins"></h2><div class="skinShelf" id="skinShelf"></div><button class="miniAction" type="button" data-info="shop" data-t="shop"></button></article>
+ <article class="extraPanel stickerPanel"><h2 data-t="stickers"></h2><div id="stickerWall" class="achievementWall"></div><button class="miniAction" type="button" data-open-profile data-t="profile"></button></article></section></main>
+ <nav class="mobileNav"><a href="#catalog" data-t="hall"></a><a href="#scores" data-t="scores"></a><button type="button" data-open-profile data-t="profile"></button></nav>
+ <footer class="footer"><strong>PEPE ARCADE</strong><span id="version"></span><button id="settingsOpen" class="miniAction" type="button" data-t="settings"></button></footer><dialog id="gameDialog"><div class="gameBar"><div><div class="eyebrow" data-i="hall"></div><h2 id="gameName"></h2></div><div class="barActions"><button id="engineDebugToggle" class="secondary" type="button" hidden>Debug</button><button id="gameSettingsOpen" class="secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 4v6m8 4v6" fill="none" stroke="currentColor" stroke-width="4"/></svg><span data-i="settings"></span></button><button id="gameSound" class="sound"></button><button id="pause" class="secondary" data-i="pause"></button><button id="close" class="sound" aria-label="Close">✕</button></div></div>
+<div class="hud"><div><span data-i="score"></span><b id="score">0</b></div><div><span data-i="time"></span><b id="elapsed">00:00</b></div><div><span data-i="best"></span><b id="best">0</b></div><span id="recordLive" class="recordLive" data-i="recordLive" hidden></span></div>
+<div class="flyHud" id="flyHud" hidden></div><div id="engineDebug" class="engineDebug" hidden></div><div class="stage"><canvas id="board" width="800" height="480" tabindex="0"></canvas><div class="flyChoice overlay" id="flyChoice" hidden><div class="overlayPanel"><h3 id="choiceTitle"></h3><p id="choiceHelp"></p><div id="choiceCards"></div></div></div><div class="overlay" id="overlay"><div class="overlayPanel"><div class="eyebrow" data-i="hall"></div><h3 id="overTitle"></h3><div class="recordCelebration" id="recordCelebration" hidden><div class="recordEmblem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M12 13h24l-3 14-9 7-9-7z" fill="#bca16b" stroke="#ecd39c" stroke-width="1.5"/><path d="M12 16H6c0 8 4 12 11 13M36 16h6c0 8-4 12-11 13M24 34v6m-8 2h16" stroke="#dfc58d" stroke-width="2.5" stroke-linecap="round"/><path d="m24 16 2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#f2dca5"/></svg></div><strong class="recordValue" id="recordValue"></strong><span class="recordDelta" id="recordDelta"></span></div><p id="overText"></p><div id="flyModes" class="flyModes" hidden></div><div class="overlayActions"><button id="resume" class="primary"></button><button id="restart" class="secondary"></button><button id="shareRun" class="secondary" hidden></button></div></div></div></div>
 <div class="gameBottom"><p id="help"></p><div id="moveControls" class="moveControls" hidden><button data-key="ArrowLeft">←</button><button data-key="ArrowUp">↑</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button></div><button id="action" class="primary" hidden></button></div></dialog>
 
-<dialog id="profileDialog" class="profileDialog" aria-labelledby="profileTitle"><div class="profileHead"><div><div class="eyebrow">MOSSBIT / PLAYER</div><h2 id="profileTitle"></h2></div><button id="profileClose" class="sound" type="button" aria-label="Закрыть">✕</button></div><p id="profileIntro"></p><form id="profileForm"><label for="profileName" id="profileLabel"></label><div class="profileInputRow"><input id="profileName" name="nickname" minlength="2" maxlength="40" autocomplete="nickname" required><button class="primary" id="profileSave" type="submit"></button></div><p id="profileError" role="alert" hidden></p></form><section id="profileStats" hidden><h3 id="statsTitle"></h3><div id="statsList" class="profileStatsList"></div><h3 id="achTitle"></h3><div id="achList" class="achievementList"></div></section><p id="profileLocal" class="profileLocal"></p></dialog><div id="profileToast" class="profileToast" role="status" hidden></div>
-</body></html>
+<dialog id="profileDialog" class="profileDialog" aria-labelledby="profileTitle"><div class="profileHead"><div><div class="eyebrow">PEPE ARCADE / PLAYER</div><h2 id="profileTitle"></h2></div><button id="profileClose" class="sound" type="button" aria-label="Закрыть">✕</button></div><p id="profileIntro"></p><form id="profileForm"><label for="profileName" id="profileLabel"></label><div class="profileInputRow"><input id="profileName" name="nickname" minlength="2" maxlength="40" autocomplete="nickname" required><button class="primary" id="profileSave" type="submit"></button></div><p id="profileError" role="alert" hidden></p></form><div id="profileLevel" class="profileLevel"></div><section id="profileStats" hidden><h3 id="statsTitle"></h3><div id="statsList" class="profileStatsList"></div><h3 id="achTitle"></h3><div id="achList" class="achievementList"></div></section><p id="profileLocal" class="profileLocal"></p></dialog><div id="profileToast" class="profileToast" role="status" hidden></div>
+
+ <dialog id="shopDialog" class="shopDialog" aria-labelledby="shopTitle">
+ <div class="dialogTop"><h2 id="shopTitle"></h2><button id="shopClose" class="sound" type="button">×</button></div>
+ <p id="shopBalance"></p><div id="shopItems" class="shopItems"></div></dialog>
+ <dialog id="engineSettings" class="profileDialog" aria-labelledby="settingsTitle"><div class="dialogTop"><h2 id="settingsTitle" data-t="settings"></h2><button id="settingsClose" type="button" class="sound" aria-label="Close">×</button></div>
+ <label for="volume" data-t="volume"></label><input id="volume" type="range" min="0" max="100" value="65">
+ <label class="effectToggle"><input id="effects" type="checkbox"><span data-t="effects"></span></label></dialog>
+ </body></html>
+
+
+

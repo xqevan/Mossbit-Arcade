@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const KEY='mossbit-player-v1', games=['pond','orbit','jump'];
+const KEY=window.PepeStore.playerKey, games=['pond','orbit','jump','fly'];
 const $=id=>document.getElementById(id);
 const empty=()=>({runs:0,best:0,seconds:0,height:0,hits:0});
 const number=(n,max=100000000)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:0;
@@ -20,27 +20,26 @@ function load(){
  try{
    let raw=localStorage.getItem(KEY);
    if(raw){try{result=clean(JSON.parse(raw))}catch{}}
-   for(let k of games){
-     let old=Number(localStorage.getItem('moss-v3-best-'+k));
-     result.stats[k].best=Math.max(result.stats[k].best,number(old))
-   }
+
  }catch{persistent=false}
  return result
 }
-let data=load(), prompted=false, toastTimer=0;
+let data=load(),toastTimer=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({version:1,...data}));persistent=true}catch{persistent=false}}
 const labels={
- ru:{profile:'Профиль',title:'Профиль игрока',welcome:'Добро пожаловать',intro:'Выбери ник для этого браузера. Рекорды и достижения будут сохраняться на устройстве.',label:'Твой ник',save:'Сохранить',error:'От 2 до 20 букв, цифр, пробелов, дефисов или подчёркиваний.',stats:'Статистика',ach:'Достижения',local:'Локальный профиль · доступен в этом браузере.',temporary:'Хранилище недоступно. Данные сохранятся только до закрытия страницы.',runs:'заходов',wins:'побед',best:'рекорд',unlocked:'Открыто',locked:'Закрыто',toast:'Достижение открыто',close:'Закрыть',games:['Pond Courier','Orbit Bloom','Moss Jump']},
- en:{profile:'Profile',title:'Player profile',welcome:'Welcome',intro:'Choose a nickname for this browser. Records and achievements are saved on this device.',label:'Your nickname',save:'Save',error:'Use 2–20 letters, numbers, spaces, hyphens or underscores.',stats:'Statistics',ach:'Achievements',local:'Local profile · available in this browser.',temporary:'Storage is unavailable. Data lasts until this page closes.',runs:'runs',wins:'wins',best:'best',unlocked:'Unlocked',locked:'Locked',toast:'Achievement unlocked',close:'Close',games:['Pond Courier','Orbit Bloom','Moss Jump']}
+ ru:{profile:'Профиль',title:'Профиль игрока',welcome:'Добро пожаловать',intro:'Выбери ник для этого браузера. Рекорды и достижения будут сохраняться на устройстве.',label:'Твой ник',save:'Сохранить',error:'От 2 до 20 букв, цифр, пробелов, дефисов или подчёркиваний.',stats:'Статистика',ach:'Достижения',local:'Локальный профиль · доступен в этом браузере.',temporary:'Хранилище недоступно. Данные сохранятся только до закрытия страницы.',runs:'заходов',wins:'побед',best:'рекорд',unlocked:'Открыто',locked:'Закрыто',toast:'Достижение открыто',close:'Закрыть',games:['Pond Courier','Orbit Bloom','Pepe Jump','Fly Catcher']},
+ en:{profile:'Profile',title:'Player profile',welcome:'Welcome',intro:'Choose a nickname for this browser. Records and achievements are saved on this device.',label:'Your nickname',save:'Save',error:'Use 2–20 letters, numbers, spaces, hyphens or underscores.',stats:'Statistics',ach:'Achievements',local:'Local profile · available in this browser.',temporary:'Storage is unavailable. Data lasts until this page closes.',runs:'runs',wins:'wins',best:'best',unlocked:'Unlocked',locked:'Locked',toast:'Achievement unlocked',close:'Close',games:['Pond Courier','Orbit Bloom','Pepe Jump','Fly Catcher']}
 };
 const achievements=[
  {id:'first',ru:['Первый след','Заверши первый заход'],en:['First steps','Finish your first run'],test:d=>games.some(k=>d.stats[k].runs>0)},
  {id:'pond',ru:['Доставщик','Доставь светлячка в Pond Courier'],en:['Courier','Deliver a firefly in Pond Courier'],test:d=>d.stats.pond.hits>0},
  {id:'orbit',ru:['Точное касание','Поймай цель в Orbit Bloom'],en:['On target','Catch a target in Orbit Bloom'],test:d=>d.stats.orbit.hits>0},
- {id:'jump',ru:['Выше мха','Поднимись на 1600 м в Moss Jump'],en:['Above the moss','Climb 1600 m in Moss Jump'],test:d=>d.stats.jump.height>=1600},
+ {id:'jump',ru:['Выше мха','Поднимись на 1600 м в Pepe Jump'],en:['Above the moss','Climb 1600 m in Pepe Jump'],test:d=>d.stats.jump.height>=1600},
  {id:'wave',ru:['Точная рука','Поймай 30 целей за заход в Orbit Bloom'],en:['Steady hand','Catch 30 targets in one Orbit Bloom run'],test:d=>d.stats.orbit.hits>=30},
  {id:'win',ru:['Стойкость','Продержись 5 минут в одной игре'],en:['Endurance','Survive for 5 minutes in one game'],test:d=>games.some(k=>d.stats[k].seconds>=300)},
- {id:'all',ru:['Исследователь','Сыграй во все три игры'],en:['Explorer','Play all three games'],test:d=>games.every(k=>d.stats[k].runs>0)},
+ {id:'all',ru:['Исследователь','Сыграй в три первых автомата'],en:['Explorer','Play the first three cabinets'],test:d=>['pond','orbit','jump'].every(k=>d.stats[k].runs>0)},
+ {id:'fly',ru:['Липкий язык','Поймай 10 мух в Fly Catcher'],en:['Sticky tongue','Catch 10 flies in Fly Catcher'],test:d=>d.stats.fly.hits>=10},
+ {id:'gold',ru:['Золотой жук','Набери 500 очков в Fly Catcher'],en:['Golden bug','Score 500 in Fly Catcher'],test:d=>d.stats.fly.best>=500},
  {id:'ten',ru:['Завсегдатай','Заверши 10 заходов'],en:['Regular','Finish 10 runs'],test:d=>games.reduce((n,k)=>n+d.stats[k].runs,0)>=10}
 ];
 function language(){return document.documentElement.lang==='en'?'en':'ru'}
@@ -50,7 +49,7 @@ function render(){
  $('profileTitle').textContent=editing?l.welcome:l.title;
  $('profileIntro').textContent=l.intro;
  $('profileLabel').textContent=l.label;$('profileSave').textContent=l.save;
- $('profileClose').hidden=editing;$('profileClose').setAttribute('aria-label',l.close);
+ $('profileClose').hidden=false;$('profileClose').setAttribute('aria-label',l.close);
  $('profileStats').hidden=editing;$('statsTitle').textContent=l.stats;$('achTitle').textContent=l.ach;
  $('profileLocal').textContent=persistent?l.local:l.temporary;
  let stats=$('statsList');stats.replaceChildren();
@@ -74,19 +73,18 @@ function update(k,s,elapsed,finished){
  let stat=data.stats[k];if(finished)stat.runs=Math.min(100000000,stat.runs+1);
  stat.best=Math.max(stat.best,number(s.score));stat.seconds=Math.max(stat.seconds,number(Math.floor(elapsed)));if(k==='jump')stat.height=Math.max(stat.height,number(Math.floor(s.peak)));
  stat.hits=Math.max(stat.hits,number(k==='pond'?s.deliveries:s.hits));
- save();render();let newly=achievements.filter(a=>!before.has(a.id)&&a.test(data));if(newly.length)notify(newly[0])
+ save();render();let newly=achievements.filter(a=>!before.has(a.id)&&a.test(data));if(newly.length)notify(newly[0]);window.dispatchEvent(new Event('pepe-achievements'))
 }
 function finish(k,s,elapsed){update(k,s,elapsed,true)}
 function progress(k,s,elapsed){update(k,s,elapsed,false)}
 $('profileOpen').onclick=show;
 $('profileClose').onclick=()=>$('profileDialog').close();
-$('profileDialog').addEventListener('cancel',e=>{if(!data.name)e.preventDefault()});
 $('profileForm').addEventListener('submit',e=>{
  e.preventDefault();let name=nickname($('profileName').value);
  if(!validName(name)){$('profileError').textContent=labels[language()].error;$('profileError').hidden=false;return}
- data.name=name;save();render();$('profileDialog').close()
+ data.name=name;save();render();$('profileDialog').close();window.dispatchEvent(new Event('pepe-profile-ready'))
 });
-window.MossPlayer={finish,progress,hasName:()=>!!data.name};
-window.addEventListener('moss-language',()=>{render();if(!prompted){prompted=true;if(!data.name)show()}});
-window.addEventListener('storage',e=>{if(e.key===KEY){data=load();render();if(!data.name)show()}});
+window.PepePlayer={finish,progress,show,hasName:()=>!!data.name,achievements:()=>achievements.map(a=>({id:a.id,title:a[language()][0],description:a[language()][1],unlocked:a.test(data)}))};
+window.addEventListener('pepe-language',render);
+window.addEventListener('storage',e=>{if(e.key===KEY){data=load();render()}});
 })();
